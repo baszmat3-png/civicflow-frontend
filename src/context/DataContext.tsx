@@ -287,11 +287,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.addEventListener('focus', handleStorageUpdate);
     window.addEventListener('online', handleStorageUpdate);
 
-    // 3. Smart real-time polling interval (every 8s when active)
+    // 3. Smart polling: every 8s only when realtime is disconnected; with realtime connected,
+    //    events already trigger refreshData, so polling is just a 60s safety net (saves bandwidth)
+    let lastPoll = 0;
     const pollInterval = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        refreshData();
-      }
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+      if (realtimeService.connected && Date.now() - lastPoll < 60000) return;
+      lastPoll = Date.now();
+      refreshData();
     }, 8000);
 
     // 4. Keep-Alive ping every 3 minutes to prevent Render free tier from sleeping

@@ -19,6 +19,9 @@ class FrontendRealtimeService {
   private listeners: Map<string, Set<RealtimeCallback>> = new Map();
   private reconnectTimeout: any = null;
   private isConnected = false;
+  get connected(): boolean {
+    return this.isConnected;
+  }
   private retryCount = 0;
 
   public init() {

@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import path from 'path';
+import zlib from 'zlib';
+import crypto from 'crypto';
 import { env } from './config/env.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { maintenanceMiddleware } from './middlewares/maintenance.middleware.js';
@@ -57,6 +59,35 @@ if (env.NODE_ENV !== 'test') {
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(cookieParser());
+
+// توفير الباندويث: ردود JSON لـ /api تُضغط بـ gzip، وطلبات GET المتكررة بدون تغيير ترجع 304 (بدون إعادة إرسال البيانات)
+app.use('/api', (req, res, next) => {
+  const origJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    if (res.headersSent) return origJson(body);
+    const str = JSON.stringify(body) ?? 'null';
+    if (req.method === 'GET' && res.statusCode === 200) {
+      const tag = 'W/"' + crypto.createHash('md5').update(str).digest('hex').slice(0, 20) + '"';
+      res.setHeader('ETag', tag);
+      if (!res.getHeader('Cache-Control')) res.setHeader('Cache-Control', 'private, no-cache');
+      if (String(req.headers['if-none-match'] || '').split(',').some((t) => t.trim() === tag)) {
+        res.status(304);
+        return res.end();
+      }
+    }
+    if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.vary('Accept-Encoding');
+    if (str.length > 1024 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
+      const buf = zlib.gzipSync(str, { level: 6 });
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Content-Length', buf.length);
+      return res.end(buf);
+    }
+    res.setHeader('Content-Length', Buffer.byteLength(str));
+    return res.end(str);
+  }) as typeof res.json;
+  next();
+});
 
 // Static uploads serving for public documents and WhatsApp attachments (Permissive CORS & CORP)
 app.use(
