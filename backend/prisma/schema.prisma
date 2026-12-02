@@ -184,6 +184,7 @@ model Customer {
   @@index([phone])
   @@index([customerNumber])
   @@index([nationalId])
+  @@index([createdAt])
   @@map("customers")
 }
 
@@ -268,6 +269,11 @@ model Request {
   @@index([cityId])
   @@index([status])
   @@index([deadlineStatus])
+  @@index([receiveDate])
+  @@index([createdAt])
+  @@index([assignedEmployeeId])
+  @@index([requestTypeId])
+  @@index([status, receiveDate])
   @@map("requests")
 }
 
@@ -288,6 +294,7 @@ model RequestStatusHistory {
   isPublicDoc  Boolean  @default(false)
   createdAt    DateTime @default(now())
 
+  @@index([requestId, createdAt])
   @@map("request_status_history")
 }
 
@@ -309,6 +316,7 @@ model RequestAttachment {
   uploadedBy   String
   uploadedAt   DateTime     @default(now())
 
+  @@index([requestId])
   @@map("request_attachments")
 }
 
@@ -344,6 +352,8 @@ model Notification {
   link          String?
   createdAt     DateTime @default(now())
 
+  @@index([userId, read, createdAt])
+  @@index([requestId])
   @@map("notifications")
 }
 
@@ -369,6 +379,9 @@ model WhatsAppMessageLog {
   requestId      String?
   createdAt      DateTime @default(now())
 
+  @@index([requestId])
+  @@index([createdAt])
+  @@index([phoneNumber])
   @@map("whatsapp_message_logs")
 }
 
@@ -441,6 +454,9 @@ model AuditLog {
   userAgent     String?
   createdAt     DateTime @default(now())
 
+  @@index([createdAt])
+  @@index([userId])
+  @@index([requestNumber])
   @@map("audit_logs")
 }
 
@@ -470,6 +486,7 @@ model Appointment {
   @@index([appointmentDate])
   @@index([status])
   @@index([status, appointmentDate])
+  @@index([createdAt])
   @@map("appointments")
 }
 

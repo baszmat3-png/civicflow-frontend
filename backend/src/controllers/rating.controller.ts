@@ -27,13 +27,14 @@ export const getPublicRatings = async (req: Request, res: Response, next: NextFu
     });
 
     // Calculate aggregate score
-    const allApproved = await prisma.citizenRating.findMany({
+    const agg = await prisma.citizenRating.aggregate({
       where: { isApproved: true, isDeleted: false },
-      select: { rating: true }
+      _avg: { rating: true },
+      _count: { _all: true }
     });
 
-    const count = allApproved.length;
-    const average = count > 0 ? (allApproved.reduce((acc, curr) => acc + curr.rating, 0) / count).toFixed(1) : '5.0';
+    const count = agg._count._all;
+    const average = count > 0 ? (agg._avg.rating ?? 5).toFixed(1) : '5.0';
 
     return sendSuccess(res, {
       averageScore: Number(average),
