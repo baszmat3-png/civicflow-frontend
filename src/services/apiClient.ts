@@ -4,7 +4,7 @@ const isLocalhost = isBrowser && (window.location.hostname === 'localhost' || wi
 const rawApiUrl =
   (import.meta as any).env?.VITE_API_BASE_URL ||
   (import.meta as any).env?.VITE_API_URL ||
-  (isLocalhost ? 'http://localhost:5000/api' : 'https://civicflow-backend-1u3o.onrender.com/api');
+  (isLocalhost ? 'http://localhost:5000/api' : 'https://civicflow-backend-production-4063341e.up.railway.app/api');
 
 export const API_BASE_URL = rawApiUrl.replace(/\/+$/, '');
 
