@@ -233,7 +233,13 @@ async function ensureRealAccounts() {
       }
     ];
 
-    for (const acc of accountsToEnsure) {
+    // A separate copy for another person sets ADMIN_EMAIL: only that account is created
+    const adminEmail = process.env.ADMIN_EMAIL?.trim();
+    const accounts = adminEmail
+      ? [{ email: adminEmail, name: process.env.ADMIN_NAME || 'مدير النظام', phone: '', roleId: adminRole.id, department: 'الإدارة العامة والمتابعة' }]
+      : accountsToEnsure;
+
+    for (const acc of accounts) {
       const existing = await prisma.user.findFirst({
         where: { email: { equals: acc.email, mode: 'insensitive' } }
       });
@@ -307,6 +313,16 @@ async function startServer() {
       if (userCount === 0) {
         console.log('🌱 Database is empty. Running automatic initial seed...');
         await seedDatabase();
+        // A new personal copy starts without the demo records and the original owner's accounts
+        if (process.env.ADMIN_EMAIL?.trim()) {
+          await prisma.$transaction([
+            prisma.notification.deleteMany(),
+            prisma.auditLog.deleteMany(),
+            prisma.request.deleteMany(),
+            prisma.customer.deleteMany(),
+            prisma.user.deleteMany()
+          ]);
+        }
         console.log('✅ Automatic seeding completed successfully!');
       }
     } catch (seedErr) {
