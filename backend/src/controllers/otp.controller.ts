@@ -160,31 +160,6 @@ export const verifyOtp = async (req: Request, res: Response, next: NextFunction)
     });
 
     if (!user) {
-      // Auto-provision user if not found
-      const defaultRole = (await prisma.role.findFirst({ where: { name: 'مدير النظام' } })) || (await prisma.role.findFirst());
-      if (defaultRole) {
-        const bcrypt = (await import('bcrypt')).default;
-        user = await prisma.user.create({
-          data: {
-            name: normalizedEmail.split('@')[0],
-            email: normalizedEmail,
-            passwordHash: await bcrypt.hash('CivicFlow@2026', 10),
-            roleId: defaultRole.id,
-            emailVerified: true,
-            status: 'ACTIVE'
-          },
-          include: {
-            role: {
-              include: {
-                rolePermissions: { include: { permission: true } }
-              }
-            }
-          }
-        });
-      }
-    }
-
-    if (!user) {
       throw new AppError('رمز التحقق غير صالح', 400, 'INVALID_OTP');
     }
 

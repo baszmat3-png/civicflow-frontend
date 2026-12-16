@@ -196,7 +196,11 @@ async function ensureRealAccounts() {
       });
     }
 
-    const defaultPasswordHash = await hashPassword('CivicFlow@2026!');
+    // Never use a password that lives in the repository
+    const { randomBytes } = await import('crypto');
+    const defaultPasswordHash = await hashPassword(
+      process.env.INITIAL_ADMIN_PASSWORD || randomBytes(24).toString('base64url')
+    );
 
     const accountsToEnsure = [
       {
